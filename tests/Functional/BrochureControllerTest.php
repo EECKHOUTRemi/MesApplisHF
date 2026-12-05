@@ -46,20 +46,27 @@ class BrochureControllerTest extends AppWebTestCase
         $this->assertResponseIsSuccessful();
     }
 
-    public function testRootRedirectsAnonymousToBrochure(): void
+    public function testRootRedirectsAnonymousToMaCuisine(): void
     {
         $this->client->request('GET', '/');
 
-        $this->assertResponseRedirects('/discover');
+        $this->assertResponseRedirects('/macuisine');
     }
 
-    public function testRootRedirectsLoggedUserToHome(): void
+    public function testRootRedirectsLoggedUserToMaCuisine(): void
     {
         $this->login($this->createUser());
 
         $this->client->request('GET', '/');
 
-        $this->assertResponseRedirects('/home');
+        $this->assertResponseRedirects('/macuisine');
+    }
+
+    public function testHomePageNoLongerExists(): void
+    {
+        $this->client->request('GET', '/home');
+
+        $this->assertResponseStatusCodeSame(404);
     }
 
     public function testOverviewLinksToBothToolPages(): void

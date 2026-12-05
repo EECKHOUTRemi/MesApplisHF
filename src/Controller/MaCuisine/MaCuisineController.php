@@ -3,6 +3,7 @@
 namespace App\Controller\MaCuisine;
 
 use App\Entity\MaCuisine\Recipe;
+use App\Entity\User;
 use App\Form\MaCuisine\RecipeType;
 use App\Handler\ImageHandler;
 use App\Handler\RecipeFormHandler;
@@ -12,7 +13,7 @@ use App\Repository\MaCuisine\FavoriteRepository;
 use App\Repository\MaCuisine\IngredientRepository;
 use App\Repository\MaCuisine\RecipeRepository;
 use App\Repository\MaCuisine\UtensilRepository;
-use App\Repository\UserRepository;
+use App\Security\Voter\RecipeVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Imagine\Exception\RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,9 +27,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * CRUD des recettes MaCuisine côté utilisateur.
  * L'endpoint AJAX /ajax/ingredients alimente l'autocomplete d'ingrédients dans le formulaire.
+ *
+ * Les pages en lecture seule (accueil, fil, recette, autocomplete) sont publiques ;
+ * tout ce qui écrit en base, ou dépend de l'utilisateur connecté, exige ROLE_USER ;
+ * modifier ou supprimer une recette exige en plus d'en être l'auteur ou admin (RecipeVoter).
  */
-#[Route('/macuisine', name:'app_macuisine_'),
-IsGranted('ROLE_USER')]
+#[Route('/macuisine', name:'app_macuisine_')]
 final class MaCuisineController extends AbstractController
 {
     /**
@@ -47,11 +51,14 @@ final class MaCuisineController extends AbstractController
             ->getQuery()
             ->getResult();
 
+        $user = $this->getUser();
+
         return $this->render('MaCuisine/index.html.twig', [
             'recentRecipes' => $recentRecipes,
             'totalRecipes' => $recipeRepository->count([]),
             'totalIngredients' => $ingredientRepository->count([]),
-            'myRecipesCount' => $recipeRepository->count(['author' => $this->getUser()]),
+            // null pour un visiteur anonyme : le gabarit masque alors la carte « vos recettes ».
+            'myRecipesCount' => $user ? $recipeRepository->count(['author' => $user]) : null,
         ]);
     }
 
@@ -124,7 +131,7 @@ final class MaCuisineController extends AbstractController
      * @param FavoriteRepository $favoriteRepository
      * @return Response
      */
-    #[Route('/mine', name:'mine')]
+    #[Route('/mine', name:'mine'), IsGranted('ROLE_USER')]
     public function mine(
         RecipeRepository $recipeRepository,
         CategoryRepository $categoryRepository,
@@ -151,7 +158,7 @@ final class MaCuisineController extends AbstractController
      * @param UtensilRepository $utensilRepository
      * @return Response
      */
-    #[Route('/new', name: 'recipe_new', methods: ['GET', 'POST'])]
+    #[Route('/new', name: 'recipe_new', methods: ['GET', 'POST']), IsGranted('ROLE_USER')]
     public function new(
         Request $request,
         RecipeFormHandler $recipeFormHandler,
@@ -191,17 +198,13 @@ final class MaCuisineController extends AbstractController
     /**
      * @param Recipe $recipe
      * @param FavoriteRepository $favoriteRepository
-     * @param UserRepository $userRepository
      * @return Response
      */
     #[Route('/{id}', name: 'recipe_show', methods: ['GET'])]
-    public function show(
-        Recipe $recipe,
-        FavoriteRepository $favoriteRepository,
-        UserRepository $userRepository
-    ): Response {
-        $user = $userRepository->findOneBy(['email' => $this->getUser()->getUserIdentifier()]);
-        $isFavorite = $favoriteRepository->isFavorite($recipe, $user);
+    public function show(Recipe $recipe, FavoriteRepository $favoriteRepository): Response
+    {
+        $user = $this->getUser();
+        $isFavorite = $user instanceof User && $favoriteRepository->isFavorite($recipe, $user);
 
         return $this->render('MaCuisine/recipe/show.html.twig', [
             'recipe' => $recipe,
@@ -218,6 +221,7 @@ final class MaCuisineController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/edit', name: 'recipe_edit', methods: ['GET', 'POST'])]
+    #[IsGranted(RecipeVoter::EDIT, subject: 'recipe')]
     public function edit(
         Request $request,
         Recipe $recipe,
@@ -284,6 +288,7 @@ final class MaCuisineController extends AbstractController
      * @return Response
      */
     #[Route('/{id}', name: 'recipe_delete', methods: ['POST'])]
+    #[IsGranted(RecipeVoter::DELETE, subject: 'recipe')]
     public function delete(
         Request $request,
         Recipe $recipe,

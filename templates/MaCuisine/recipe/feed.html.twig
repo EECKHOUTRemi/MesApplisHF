@@ -280,8 +280,8 @@
         </section>
 
         {% for recipe in recipes %}
-            {% set isAuthor = app.user and recipe.author and app.user.id == recipe.author.id %}
-            {% set isAdmin = app.user and 'ROLE_ADMIN' in app.user.roles %}
+            {# Même règle que le contrôleur : auteur ou admin (App\Security\Voter\RecipeVoter). #}
+            {% set canEdit = is_granted('RECIPE_EDIT', recipe) %}
             <article class="card feed-post shadow-sm mb-3">
                 <div class="card-body">
                     <header class="d-flex align-items-center justify-content-between mb-3">
@@ -326,7 +326,7 @@
                             </div>
                         </div>
 
-                        {% if isAuthor or isAdmin %}
+                        {% if canEdit %}
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-light rounded-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions">
                                     <i class="bi bi-three-dots" aria-hidden="true"></i>

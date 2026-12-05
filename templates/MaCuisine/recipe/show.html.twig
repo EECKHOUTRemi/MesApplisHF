@@ -65,7 +65,8 @@
 
 {% block body %}
 
-{% set isAuthor = app.user and recipe.author and app.user.id == recipe.author.id %}
+{# Même règle que le contrôleur : auteur ou admin (App\Security\Voter\RecipeVoter). #}
+{% set canEdit = is_granted('RECIPE_EDIT', recipe) %}
 {% set unitLabels = {
     'kg': 'kg',
     'g':  'g',
@@ -95,14 +96,21 @@
                         <span class="badge text-bg-warning"><i class="bi bi-tag-fill me-1" aria-hidden="true"></i>{{ recipe.category.name }}</span>
                     {% endif %}
 
-                    <form method="post" action="{{ path('app_macuisine_favorite_toggle') }}" class="ms-1 d-inline">
-                        <input type="hidden" name="_token" value="{{ csrf_token('favorite' ~ recipe.id) }}">
-                        <input type="hidden" name="recipeId" value="{{ recipe.id }}">
-                        <button type="submit" class="btn btn-link p-0 border-0 align-baseline" style="color: yellow;"
-                                title="{{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}">
-                            <i class="bi bi-star{{ isFavorite ? '-fill' : '' }}" style="font-size: 1.5rem;"></i>
-                        </button>
-                    </form>
+                    {% if app.user %}
+                        <form method="post" action="{{ path('app_macuisine_favorite_toggle') }}" class="ms-1 d-inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('favorite' ~ recipe.id) }}">
+                            <input type="hidden" name="recipeId" value="{{ recipe.id }}">
+                            <button type="submit" class="btn btn-link p-0 border-0 align-baseline" style="color: yellow;"
+                                    title="{{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}">
+                                <i class="bi bi-star{{ isFavorite ? '-fill' : '' }}" style="font-size: 1.5rem;"></i>
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{{ path('app_login', login_target()) }}" class="ms-1 align-baseline" style="color: yellow;"
+                           title="Connectez-vous pour ajouter aux favoris">
+                            <i class="bi bi-star" style="font-size: 1.5rem;"></i>
+                        </a>
+                    {% endif %}
                 </div>
                 <h1 class="display-5 fw-bold mb-2">{{ recipe.name }}</h1>
                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -242,7 +250,7 @@
     </section>
 
     <div class="d-flex flex-wrap gap-2 justify-content-between">
-        {% if isAuthor %}
+        {% if canEdit %}
             <div class="d-flex gap-2">
                 <a href="{{ path('app_macuisine_recipe_edit', {'id': recipe.id}) }}" class="btn btn-warning">
                     <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Modifier
