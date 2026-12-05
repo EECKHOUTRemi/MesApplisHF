@@ -1,3 +1,8 @@
+{# Navbar principale pour tous, sauf sur les pages vitrine vues par un anonyme :
+   elles affichent leur propre barre (brochure/_nav.html.twig).
+   Défini hors de tout bloc pour être visible à la fois dans `stylesheets` et dans le body. #}
+{% set showMainNavbar = is_granted('ROLE_USER')
+    or not ((app.request.attributes.get('_route')|default('')) starts with 'app_brochure_') %}
 <!DOCTYPE html>
 <html lang="fr">
     <head>
@@ -74,7 +79,7 @@
                     }
                 }
             </style>
-            {% if is_granted('ROLE_USER') %}
+            {% if showMainNavbar %}
                 <style>
                     body {
                         padding-top: 70px;
@@ -125,12 +130,14 @@
         {% endif %}
     </head>
     <body class="d-flex flex-column min-vh-100">
-        {% if is_granted('ROLE_USER') %}
+        {% if showMainNavbar %}
             {% include '_navbar.html.twig' %}
         {% endif %}
 
         <main class="flex-grow-1">
-            {% set flashes = app.flashes(['success', 'danger', 'warning']) %}
+            {# app.flashes([...]) renvoie une clé par type, même vide : on retire les types sans
+               message, sinon le conteneur (et sa marge) s'affiche pour rien en haut de page. #}
+            {% set flashes = app.flashes(['success', 'danger', 'warning'])|filter(messages => messages is not empty) %}
             {% if flashes is not empty %}
                 <div class="container mt-3">
                     {% for label, messages in flashes %}

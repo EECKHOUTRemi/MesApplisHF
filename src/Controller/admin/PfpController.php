@@ -2,7 +2,9 @@
 
 namespace App\Controller\admin;
 
+use App\Controller\PaginationTrait;
 use App\Handler\ImageHandler;
+use App\Pagination\Pagination;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\FileNotFoundException;
@@ -13,12 +15,16 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('admin/pfp', name: 'app_admin_pfp_')]
 class PfpController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param string $profilesImagesDirectory
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
     public function index(
+        Request $request,
         #[Autowire(param: 'profile_images_directory')] string $profilesImagesDirectory,
     ): Response {
         $images = [];
@@ -31,8 +37,11 @@ class PfpController extends AbstractController
             }
         }
 
+        $pagination = $this->paginateArray($images, $request, Pagination::ADMIN_PER_PAGE);
+
         return $this->render('admin/user/pfp.html.twig', [
-            'images' => $images,
+            'images' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 

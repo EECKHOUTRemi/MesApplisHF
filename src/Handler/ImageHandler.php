@@ -3,6 +3,7 @@
 namespace App\Handler;
 
 use Imagine\Exception\RuntimeException;
+use Imagine\Filter\Basic\Autorotate;
 use Imagine\Image\ImagineInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\FileNotFoundException;
@@ -76,6 +77,7 @@ class ImageHandler
     ): void {
         $this->filesystem->mkdir($directory);
         $image = $this->imagine->open($file->getPathname());
+        $image = (new Autorotate())->apply($image);
         $size = $image->getSize();
 
         $ratio = min($maxDimension / $size->getWidth(), $maxDimension / $size->getHeight(), 1);

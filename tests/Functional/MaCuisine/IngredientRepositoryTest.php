@@ -47,7 +47,8 @@ class IngredientRepositoryTest extends KernelTestCase
         $results = $this->repository->findNameLike($this->suffix . self::ASCII_NAME_SUFFIX, ['name']);
 
         $this->assertCount(1, $results);
-        $this->assertSame('peche-' . $this->suffix . self::ASCII_NAME_SUFFIX, $results[0]['name']);
+        // NameFormatterListener met la première lettre en majuscule à l'enregistrement.
+        $this->assertSame('Peche-' . $this->suffix . self::ASCII_NAME_SUFFIX, $results[0]['name']);
     }
 
     public function testFindNameLikeWithOrderSortsResults(): void

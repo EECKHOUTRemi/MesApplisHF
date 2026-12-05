@@ -101,7 +101,6 @@
 <div class="container py-4">
 
     {{ include('_breadcrumb.html.twig', { items: [
-        { label: 'Accueil', path: path('app_index') },
         { label: 'MaCuisine' },
     ] }) }}
 
@@ -113,7 +112,11 @@
                     <i class="bi bi-egg-fried me-2" aria-hidden="true"></i>MaCuisine
                 </h1>
                 <p class="lead mb-3">
-                    Bonjour {{ app.user.username }}, partagez vos recettes et inspirez-vous de celles de la communauté.
+                    {% if app.user %}
+                        Bonjour {{ app.user.username }}, partagez vos recettes et inspirez-vous de celles de la communauté.
+                    {% else %}
+                        Bienvenue ! Inspirez-vous des recettes de la communauté, et connectez-vous pour partager les vôtres.
+                    {% endif %}
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{{ path('app_macuisine_recipe_new') }}" class="btn btn-light fw-semibold">
@@ -154,6 +157,8 @@
                     </div>
                 </div>
             </div>
+            {# null pour un visiteur anonyme : pas de compteur personnel. #}
+            {% if myRecipesCount is not null %}
             <div class="col-md-4">
                 <div class="card stat-card shadow-sm h-100">
                     <div class="card-body d-flex align-items-center gap-3">
@@ -165,6 +170,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
         </div>
     </section>
 

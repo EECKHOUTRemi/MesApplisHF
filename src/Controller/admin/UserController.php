@@ -2,10 +2,12 @@
 
 namespace App\Controller\admin;
 
+use App\Controller\PaginationTrait;
 use App\Entity\User;
 use App\Form\UserType;
 use App\Generator\RandomStringGenerator;
 use App\Notifier\EmailNotifier;
+use App\Pagination\Pagination;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Random\RandomException;
@@ -22,15 +24,26 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /** CRUD admin des comptes utilisateurs (gestion des rôles incluse). */
 final class UserController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param UserRepository $userRepository
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(UserRepository $userRepository): Response
+    public function index(Request $request, UserRepository $userRepository): Response
     {
+        /** @var Pagination<User> $pagination */
+        $pagination = $this->paginate(
+            $userRepository->createQueryBuilder('u')->orderBy('u.id', 'ASC'),
+            $request,
+            Pagination::ADMIN_PER_PAGE
+        );
+
         return $this->render('admin/user/index.html.twig', [
-            'users' => $userRepository->findAll(),
+            'users' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 
