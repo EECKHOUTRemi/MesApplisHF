@@ -7,6 +7,7 @@ use App\Form\RegistrationFormType;
 use App\Notifier\EmailNotifier;
 use App\Repository\UserRepository;
 use App\Security\EmailVerifier;
+use App\Security\LoginTargetPath;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,12 +32,20 @@ class SecurityController extends AbstractController
     }
 
     /**
+     * @param Request $request
      * @param AuthenticationUtils $authenticationUtils
+     * @param LoginTargetPath $loginTargetPath
      * @return Response
      */
     #[Route(path: '/login', name: 'app_login')]
-    public function login(AuthenticationUtils $authenticationUtils): Response
-    {
+    public function login(
+        Request $request,
+        AuthenticationUtils $authenticationUtils,
+        LoginTargetPath $loginTargetPath,
+    ): Response {
+        // Page à rouvrir après connexion (lien « Se connecter » cliqué depuis une page).
+        $loginTargetPath->rememberFrom($request);
+
         // get the login error if there is one
         $error = $authenticationUtils->getLastAuthenticationError();
 
@@ -66,14 +75,20 @@ class SecurityController extends AbstractController
      * @param Request $request
      * @param UserPasswordHasherInterface $userPasswordHasher
      * @param EntityManagerInterface $entityManager
+     * @param LoginTargetPath $loginTargetPath
      * @return Response
      */
     #[Route('/register', name: 'app_register')]
     public function register(
         Request $request,
         UserPasswordHasherInterface $userPasswordHasher,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        LoginTargetPath $loginTargetPath,
     ): Response {
+        // Mémorisée en session : elle survit à la redirection vers /login (et à la
+        // vérification d'e-mail dans le même navigateur), puis sert à la connexion.
+        $loginTargetPath->rememberFrom($request);
+
         $user = new User();
         $form = $this->createForm(RegistrationFormType::class, $user);
         $form->handleRequest($request);

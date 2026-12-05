@@ -2,8 +2,10 @@
 
 namespace App\Controller\admin\MaCuisine;
 
+use App\Controller\PaginationTrait;
 use App\Entity\MaCuisine\Category;
 use App\Form\MaCuisine\CategoryType;
+use App\Pagination\Pagination;
 use App\Repository\MaCuisine\CategoryRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,15 +19,25 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /** CRUD admin des catégories MaCuisine. */
 final class CategoryController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param CategoryRepository $categoryRepository
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(CategoryRepository $categoryRepository): Response
+    public function index(Request $request, CategoryRepository $categoryRepository): Response
     {
+        $pagination = $this->paginate(
+            $categoryRepository->createQueryBuilder('c')->orderBy('c.id', 'ASC'),
+            $request,
+            Pagination::ADMIN_PER_PAGE
+        );
+
         return $this->render('admin/MaCuisine/category/index.html.twig', [
-            'categories' => $categoryRepository->findAll(),
+            'categories' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 

@@ -9,6 +9,9 @@
         <div class="col-12">
             {{ form_row(form.image, {'label': 'Image de la recette', 'attr': {'placeholder': 'Ex. Tarte aux pommes de mamie'}}) }}
         </div>
+        <div class="col-12">
+            {{ form_row(form.source, {'label': 'Source', 'attr': {'placeholder': 'Indiquez la source de cette recette'}}) }}
+        </div>
         <div class="col-md-6">
             {{ form_row(form.utensil, {
                 'label': 'Ustensiles nécessaires',
@@ -22,12 +25,6 @@
             {{ form_row(form.category, {'label': 'Catégorie'}) }}
         </div>
         <div class="col-12">
-            {{ form_row(form.description, {'label': 'Description', 'attr': {'placeholder': 'Décrivez votre recette, les étapes, les astuces…', 'rows': 6}}) }}
-        </div>
-        <div class="col-12">
-            {{ form_row(form.source, {'label': 'Source', 'attr': {'placeholder': 'Indiquez la source de cette recette'}}) }}
-        </div>
-        <div class="col-12">
             {{ form_label(form.ingredients, 'Ingrédients') }}
             {{ form_widget(form.ingredients, {
                 'attr': {
@@ -39,6 +36,9 @@
             {{ form_errors(form.ingredients) }}
 
             <div class="ingredient-extras mt-2"></div>
+        </div>
+        <div class="col-12">
+            {{ form_row(form.description, {'label': 'Description', 'attr': {'placeholder': 'Décrivez votre recette, les étapes, les astuces…', 'rows': 6}}) }}
         </div>
         <div>
             {{ form_row(form.portions, {'label': 'Nombre de portions (en personnes)'}) }}

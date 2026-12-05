@@ -11,8 +11,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 /**
  * Base commune des tests fonctionnels : client HTTP + création d'utilisateurs.
  *
- * Les données créées portent des identifiants uniques (uniqid) pour que les
- * tests restent indépendants sans vider la base entre chaque exécution.
+ * Chaque test s'exécute dans une transaction annulée à la fin (dama/doctrine-test-bundle,
+ * cf. phpunit.dist.xml) : rien n'est conservé en base de test entre deux tests.
  */
 abstract class AppWebTestCase extends WebTestCase
 {

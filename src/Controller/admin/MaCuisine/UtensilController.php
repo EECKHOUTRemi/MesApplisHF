@@ -2,8 +2,10 @@
 
 namespace App\Controller\admin\MaCuisine;
 
+use App\Controller\PaginationTrait;
 use App\Entity\MaCuisine\Utensil;
 use App\Form\MaCuisine\UtensilType;
+use App\Pagination\Pagination;
 use App\Repository\MaCuisine\UtensilRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,15 +19,25 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /** CRUD admin des ustensiles MaCuisine. */
 final class UtensilController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param UtensilRepository $utensilRepository
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(UtensilRepository $utensilRepository): Response
+    public function index(Request $request, UtensilRepository $utensilRepository): Response
     {
+        $pagination = $this->paginate(
+            $utensilRepository->createQueryBuilder('u')->orderBy('u.id', 'ASC'),
+            $request,
+            Pagination::ADMIN_PER_PAGE
+        );
+
         return $this->render('admin/MaCuisine/utensil/index.html.twig', [
-            'utensils' => $utensilRepository->findAll(),
+            'utensils' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 

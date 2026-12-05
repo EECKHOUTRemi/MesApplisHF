@@ -2,8 +2,10 @@
 
 namespace App\Controller\admin;
 
+use App\Controller\PaginationTrait;
 use App\Entity\Friends\Relationship;
 use App\Form\RelationshipType;
+use App\Pagination\Pagination;
 use App\Repository\Friends\RelationshipRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,15 +18,25 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /** CRUD admin des relations entre utilisateurs. */
 final class RelationshipController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param RelationshipRepository $relationshipRepository
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(RelationshipRepository $relationshipRepository): Response
+    public function index(Request $request, RelationshipRepository $relationshipRepository): Response
     {
+        $pagination = $this->paginate(
+            $relationshipRepository->createAllWithUsersQueryBuilder(),
+            $request,
+            Pagination::ADMIN_PER_PAGE
+        );
+
         return $this->render('admin/relationship/index.html.twig', [
-            'relationships' => $relationshipRepository->findAllWithUsers(),
+            'relationships' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 

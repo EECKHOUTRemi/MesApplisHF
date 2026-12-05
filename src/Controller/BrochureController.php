@@ -16,8 +16,8 @@ final class BrochureController extends AbstractController
     #[Route('/', name: 'app_root', methods: ['GET'])]
     public function root(): Response
     {
-        // Connecté : tableau de bord ; sinon : page vitrine publique.
-        return $this->redirectToRoute($this->isGranted('ROLE_USER') ? 'app_index' : 'app_brochure_index');
+        // MaCuisine est la page d'accueil du site, pour tous (consultable sans compte).
+        return $this->redirectToRoute('app_macuisine_index');
     }
 
     /** @return Response */

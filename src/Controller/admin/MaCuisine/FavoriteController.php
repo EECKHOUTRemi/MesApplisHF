@@ -2,8 +2,10 @@
 
 namespace App\Controller\admin\MaCuisine;
 
+use App\Controller\PaginationTrait;
 use App\Entity\MaCuisine\Favorite;
 use App\Form\MaCuisine\FavoriteType;
+use App\Pagination\Pagination;
 use App\Repository\MaCuisine\FavoriteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,15 +22,25 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/admin/macuisine/favorite', name: 'app_admin_macuisine_favorite_')]
 final class FavoriteController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param FavoriteRepository $favoriteRepository
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(FavoriteRepository $favoriteRepository): Response
+    public function index(Request $request, FavoriteRepository $favoriteRepository): Response
     {
+        $pagination = $this->paginate(
+            $favoriteRepository->createQueryBuilder('f')->orderBy('f.id', 'ASC'),
+            $request,
+            Pagination::ADMIN_PER_PAGE
+        );
+
         return $this->render('admin/MaCuisine/favorite/index.html.twig', [
-            'favorites' => $favoriteRepository->findAll(),
+            'favorites' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 

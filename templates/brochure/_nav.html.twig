@@ -1,6 +1,9 @@
 {# Barre de navigation publique des pages vitrine.
    Masquée pour les utilisateurs connectés, qui disposent déjà de la navbar principale (_navbar.html.twig). #}
 {% if not is_granted('ROLE_USER') %}
+    {# Depuis la présentation de MonPoids, la connexion mène directement à l'outil. #}
+    {% set authTarget = app.request.attributes.get('_route') == 'app_brochure_monpoids'
+        ? { _target_path: path('app_mon_poids_global') } : {} %}
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ path('app_brochure_index') }}">
@@ -15,7 +18,9 @@
             <div class="collapse navbar-collapse" id="brochureNavbar">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link {{ app.request.attributes.get('_route') == 'app_brochure_macuisine' ? 'active' }}" href="{{ path('app_brochure_macuisine') }}">MaCuisine</a>
+                        {# MaCuisine est consultable sans compte : le lien ouvre directement l'outil.
+                           MonPoids, lui, exige un compte : son lien reste sur la page de présentation. #}
+                        <a class="nav-link" href="{{ path('app_macuisine_index') }}">MaCuisine</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ app.request.attributes.get('_route') == 'app_brochure_monpoids' ? 'active' }}" href="{{ path('app_brochure_monpoids') }}">MonPoids</a>
@@ -23,10 +28,10 @@
                 </ul>
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ path('app_login') }}">Se connecter</a>
+                        <a class="nav-link" href="{{ path('app_login', authTarget) }}">Se connecter</a>
                     </li>
                     <li class="nav-item">
-                        <a class="btn btn-primary" href="{{ path('app_register') }}">S'inscrire</a>
+                        <a class="btn btn-primary" href="{{ path('app_register', authTarget) }}">S'inscrire</a>
                     </li>
                 </ul>
             </div>

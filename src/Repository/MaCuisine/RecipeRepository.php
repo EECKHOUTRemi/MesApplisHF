@@ -5,6 +5,7 @@ namespace App\Repository\MaCuisine;
 use App\Entity\MaCuisine\Recipe;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -47,6 +48,40 @@ class RecipeRepository extends ServiceEntityRepository
         ?int $maxCost = null,
         ?int $maxTime = null
     ): array {
+        return $this->createFilteredQueryBuilder(
+            $query,
+            $ingredients,
+            $utensils,
+            $category,
+            $maxDifficulty,
+            $maxCost,
+            $maxTime
+        )->getQuery()->getResult();
+    }
+
+    /**
+     * Requête de findWithQuery(), à paginer (fil des recettes). Sans aucun filtre, elle
+     * renvoie toutes les recettes. Tri du plus récent au plus ancien ; l'id départage les
+     * recettes créées au même instant, pour que l'ordre (et donc les pages) reste stable.
+     *
+     * @param string|null $query
+     * @param int[]|null $ingredients
+     * @param int[]|null $utensils
+     * @param int[]|null $category
+     * @param int|null $maxDifficulty
+     * @param int|null $maxCost
+     * @param int|null $maxTime
+     * @return QueryBuilder
+     */
+    public function createFilteredQueryBuilder(
+        ?string $query,
+        ?array $ingredients,
+        ?array $utensils,
+        ?array $category,
+        ?int $maxDifficulty = null,
+        ?int $maxCost = null,
+        ?int $maxTime = null
+    ): QueryBuilder {
         $qb = $this->createQueryBuilder('r');
 
         if ($query !== null && $query !== '') {
@@ -88,8 +123,22 @@ class RecipeRepository extends ServiceEntityRepository
 
         return $qb->distinct()
             ->orderBy('r.createdAt', 'DESC')
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('r.id', 'DESC');
+    }
+
+    /**
+     * Recettes d'un auteur, de la plus récente à la plus ancienne, à paginer (« Mes recettes »).
+     *
+     * @param User $author
+     * @return QueryBuilder
+     */
+    public function createByAuthorQueryBuilder(User $author): QueryBuilder
+    {
+        return $this->createQueryBuilder('r')
+            ->andWhere('r.author = :author')
+            ->setParameter('author', $author)
+            ->orderBy('r.createdAt', 'DESC')
+            ->addOrderBy('r.id', 'DESC');
     }
 
     /**
