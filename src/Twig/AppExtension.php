@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Mercure\ChatTopics;
 use App\Repository\Friends\MessageRepository;
 use App\Repository\Friends\RelationshipRepository;
+use App\Security\LoginTargetPath;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Extension\AbstractExtension;
@@ -19,12 +20,14 @@ class AppExtension extends AbstractExtension
      * @param RelationshipRepository $relationshipRepository
      * @param MessageRepository $messageRepository
      * @param Security $security
+     * @param LoginTargetPath $loginTargetPath
      */
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')] private readonly string $projectDir,
         private readonly RelationshipRepository $relationshipRepository,
         private readonly MessageRepository $messageRepository,
         private readonly Security $security,
+        private readonly LoginTargetPath $loginTargetPath,
     ) {
     }
 
@@ -37,6 +40,7 @@ class AppExtension extends AbstractExtension
             new TwigFunction('pending_friend_requests_count', $this->pendingFriendRequestsCount(...)),
             new TwigFunction('unread_messages_count', $this->unreadMessagesCount(...)),
             new TwigFunction('chat_topic', $this->chatTopic(...)),
+            new TwigFunction('login_target', $this->loginTarget(...)),
         ];
     }
 
@@ -83,6 +87,19 @@ class AppExtension extends AbstractExtension
         $user = $this->security->getUser();
 
         return $user instanceof User ? ChatTopics::forUser($user) : null;
+    }
+
+    /**
+     * Paramètres de lien vers /login ou /register pour revenir sur la page courante après coup :
+     * `path('app_login', login_target())`. Tableau vide si la page courante ne s'y prête pas.
+     *
+     * @return array<string, string>
+     */
+    public function loginTarget(): array
+    {
+        $current = $this->loginTargetPath->current();
+
+        return $current === null ? [] : [LoginTargetPath::QUERY_PARAMETER => $current];
     }
 
     /**

@@ -83,15 +83,21 @@ class FavoriteRepository extends ServiceEntityRepository
     /**
      * Identifiants des recettes mises en favori par l'utilisateur connecté,
      * pour afficher l'état du bouton favori sans charger les entités.
+     * Tableau vide pour un visiteur anonyme (le fil est public).
      *
      * @return int[]
      */
     public function findRecipeIdsForConnectedUser(): array
     {
+        $user = $this->security->getUser();
+        if ($user === null) {
+            return [];
+        }
+
         $rows = $this->createQueryBuilder('favorite')
             ->select('IDENTITY(favorite.recipe) AS recipeId')
             ->andWhere('favorite.user = :user')
-            ->setParameter('user', $this->security->getUser())
+            ->setParameter('user', $user)
             ->getQuery()
             ->getScalarResult()
         ;

@@ -3,6 +3,7 @@
 namespace App\Tests\Functional\Admin;
 
 use App\Entity\User;
+use App\Pagination\Pagination;
 use App\Tests\Functional\AppWebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -57,6 +58,29 @@ final class UserControllerTest extends AppWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', $user->getEmail());
+    }
+
+    public function testIndexIsPaginated(): void
+    {
+        // Base vide à chaque test (transaction annulée) : l'admin + 20 membres = 21 comptes.
+        $admin = $this->createAdmin();
+        for ($i = 0; $i < Pagination::ADMIN_PER_PAGE; $i++) {
+            $last = $this->createUser();
+        }
+        $this->login($admin);
+
+        $crawler = $this->client->request('GET', self::BASE_PATH);
+        self::assertResponseIsSuccessful();
+        self::assertCount(Pagination::ADMIN_PER_PAGE, $crawler->filter('tbody tr'));
+        self::assertSelectorTextContains('nav[aria-label="Pagination"]', '21 utilisateurs');
+
+        // Tri par id : le dernier compte créé est seul sur la page 2.
+        $crawler = $this->client->request('GET', self::BASE_PATH . '?page=2');
+        self::assertCount(1, $crawler->filter('tbody tr'));
+        self::assertSelectorTextContains('tbody', $last->getEmail());
+
+        $this->client->request('GET', self::BASE_PATH . '?page=3');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testCreatePersistsUser(): void

@@ -1,0 +1,48 @@
+{# Navigation entre pages (Bootstrap), réutilisable.
+   Attend `pagination` (App\Pagination\Pagination) et, en option, `itemLabel` : le nom au
+   singulier des éléments listés (« recette » par défaut ; pluriel en « s »). Les liens reprennent la route et tous les
+   paramètres de la page courante (recherche, filtres…) en ne changeant que `page`.
+   Rien n'est affiché s'il n'y a qu'une page. #}
+{% if pagination.pageCount > 1 %}
+    {% set route = app.request.attributes.get('_route') %}
+    {% set routeParams = app.request.attributes.get('_route_params', {})|merge(app.request.query.all) %}
+    <nav class="d-flex flex-column align-items-center gap-2 my-4" aria-label="Pagination">
+        <ul class="pagination mb-0 flex-wrap justify-content-center">
+            <li class="page-item {{ pagination.hasPrevious ? '' : 'disabled' }}">
+                {% if pagination.hasPrevious %}
+                    <a class="page-link" href="{{ path(route, routeParams|merge({ page: pagination.page - 1 })) }}" rel="prev">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Page précédente</span>
+                    </a>
+                {% else %}
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+                {% endif %}
+            </li>
+
+            {% for number in pagination.pageNumbers %}
+                {% if number is null %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% elseif number == pagination.page %}
+                    <li class="page-item active" aria-current="page"><span class="page-link">{{ number }}</span></li>
+                {% else %}
+                    <li class="page-item">
+                        {# La page 1 n'a pas de paramètre : une seule URL par page. #}
+                        <a class="page-link" href="{{ path(route, number == 1 ? routeParams|filter((v, k) => k != 'page') : routeParams|merge({ page: number })) }}">{{ number }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+
+            <li class="page-item {{ pagination.hasNext ? '' : 'disabled' }}">
+                {% if pagination.hasNext %}
+                    <a class="page-link" href="{{ path(route, routeParams|merge({ page: pagination.page + 1 })) }}" rel="next">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Page suivante</span>
+                    </a>
+                {% else %}
+                    <span class="page-link" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+                {% endif %}
+            </li>
+        </ul>
+        <p class="small text-secondary mb-0">
+            Page {{ pagination.page }} sur {{ pagination.pageCount }} · {{ pagination.total }} {{ itemLabel|default('recette') }}{{ pagination.total > 1 ? 's' }}
+        </p>
+    </nav>
+{% endif %}

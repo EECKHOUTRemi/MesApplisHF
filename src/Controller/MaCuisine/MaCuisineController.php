@@ -3,16 +3,19 @@
 namespace App\Controller\MaCuisine;
 
 use App\Entity\MaCuisine\Recipe;
+use App\Entity\User;
 use App\Form\MaCuisine\RecipeType;
 use App\Handler\ImageHandler;
+use App\Controller\PaginationTrait;
 use App\Handler\RecipeFormHandler;
+use App\Pagination\Pagination;
 use App\Provider\RecipeFeedOptionProvider;
 use App\Repository\MaCuisine\CategoryRepository;
 use App\Repository\MaCuisine\FavoriteRepository;
 use App\Repository\MaCuisine\IngredientRepository;
 use App\Repository\MaCuisine\RecipeRepository;
 use App\Repository\MaCuisine\UtensilRepository;
-use App\Repository\UserRepository;
+use App\Security\Voter\RecipeVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Imagine\Exception\RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,11 +29,19 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * CRUD des recettes MaCuisine côté utilisateur.
  * L'endpoint AJAX /ajax/ingredients alimente l'autocomplete d'ingrédients dans le formulaire.
+ *
+ * Les pages en lecture seule (accueil, fil, recette, autocomplete) sont publiques ;
+ * tout ce qui écrit en base, ou dépend de l'utilisateur connecté, exige ROLE_USER ;
+ * modifier ou supprimer une recette exige en plus d'en être l'auteur ou admin (RecipeVoter).
  */
-#[Route('/macuisine', name:'app_macuisine_'),
-IsGranted('ROLE_USER')]
+#[Route('/macuisine', name:'app_macuisine_')]
 final class MaCuisineController extends AbstractController
 {
+    use PaginationTrait;
+
+    /** Recettes par page dans le fil et « Mes recettes ». */
+    public const RECIPES_PER_PAGE = 10;
+
     /**
      * Tableau de bord MaCuisine : recettes récentes et compteurs globaux.
      *
@@ -47,11 +58,14 @@ final class MaCuisineController extends AbstractController
             ->getQuery()
             ->getResult();
 
+        $user = $this->getUser();
+
         return $this->render('MaCuisine/index.html.twig', [
             'recentRecipes' => $recentRecipes,
             'totalRecipes' => $recipeRepository->count([]),
             'totalIngredients' => $ingredientRepository->count([]),
-            'myRecipesCount' => $recipeRepository->count(['author' => $this->getUser()]),
+            // null pour un visiteur anonyme : le gabarit masque alors la carte « vos recettes ».
+            'myRecipesCount' => $user ? $recipeRepository->count(['author' => $user]) : null,
         ]);
     }
 
@@ -61,6 +75,7 @@ final class MaCuisineController extends AbstractController
      * @param CategoryRepository $categoryRepository
      * @param UtensilRepository $utensilRepository
      * @param FavoriteRepository $favoriteRepository
+     * @param RecipeFeedOptionProvider $recipeFeedOptionProvider
      * @return Response
      */
     #[Route('/feed', name: 'feed', methods: ['GET'])]
@@ -84,16 +99,10 @@ final class MaCuisineController extends AbstractController
         $cost = ($cost !== null && $cost !== '') ? (int) $cost : null;
         $time = ($time !== null && $time !== '') ? (int) $time : null;
 
-        $hasFilters = ($query !== null && $query !== '')
-            || $ingredients !== []
-            || $utensils !== []
-            || $categories !== []
-            || $difficulty !== null
-            || $cost !== null
-            || $time !== null;
-
-        if ($hasFilters) {
-            $recipes = $recipeRepository->findWithQuery(
+        // Sans filtre, la requête renvoie toutes les recettes : seule la page demandée est chargée.
+        /** @var Pagination<Recipe> $pagination */
+        $pagination = $this->paginate(
+            $recipeRepository->createFilteredQueryBuilder(
                 $query,
                 $ingredients,
                 $utensils,
@@ -101,47 +110,59 @@ final class MaCuisineController extends AbstractController
                 $difficulty,
                 $cost,
                 $time
-            );
-        } else {
-            $recipes = $recipeRepository->findAll();
-        }
+            ),
+            $request,
+            self::RECIPES_PER_PAGE
+        );
 
         return $this->render('MaCuisine/recipe/feed.html.twig', [
-            'recipes' => $recipes,
+            'recipes' => $pagination->items,
+            'pagination' => $pagination,
             'mine' => false,
         ] + $recipeFeedOptionProvider->feedFilterOptions(
             $categoryRepository,
             $utensilRepository,
             $favoriteRepository,
-            $recipes
+            $pagination->items
         ));
     }
 
     /**
+     * @param Request $request
      * @param RecipeRepository $recipeRepository
      * @param CategoryRepository $categoryRepository
      * @param UtensilRepository $utensilRepository
      * @param FavoriteRepository $favoriteRepository
+     * @param RecipeFeedOptionProvider $recipeFeedOptionProvider
      * @return Response
      */
-    #[Route('/mine', name:'mine')]
+    #[Route('/mine', name:'mine'), IsGranted('ROLE_USER')]
     public function mine(
+        Request $request,
         RecipeRepository $recipeRepository,
         CategoryRepository $categoryRepository,
         UtensilRepository $utensilRepository,
         FavoriteRepository $favoriteRepository,
         RecipeFeedOptionProvider $recipeFeedOptionProvider,
     ): Response {
-        $recipes = $recipeRepository->findBy(['author' => $this->getUser()]);
+        /** @var User $user ROLE_USER garanti par IsGranted */
+        $user = $this->getUser();
+        /** @var Pagination<Recipe> $pagination */
+        $pagination = $this->paginate(
+            $recipeRepository->createByAuthorQueryBuilder($user),
+            $request,
+            self::RECIPES_PER_PAGE
+        );
 
         return $this->render('MaCuisine/recipe/feed.html.twig', [
-            'recipes' => $recipes,
+            'recipes' => $pagination->items,
+            'pagination' => $pagination,
             'mine' => true,
         ] + $recipeFeedOptionProvider->feedFilterOptions(
             $categoryRepository,
             $utensilRepository,
             $favoriteRepository,
-            $recipes
+            $pagination->items
         ));
     }
 
@@ -151,7 +172,7 @@ final class MaCuisineController extends AbstractController
      * @param UtensilRepository $utensilRepository
      * @return Response
      */
-    #[Route('/new', name: 'recipe_new', methods: ['GET', 'POST'])]
+    #[Route('/new', name: 'recipe_new', methods: ['GET', 'POST']), IsGranted('ROLE_USER')]
     public function new(
         Request $request,
         RecipeFormHandler $recipeFormHandler,
@@ -191,17 +212,13 @@ final class MaCuisineController extends AbstractController
     /**
      * @param Recipe $recipe
      * @param FavoriteRepository $favoriteRepository
-     * @param UserRepository $userRepository
      * @return Response
      */
     #[Route('/{id}', name: 'recipe_show', methods: ['GET'])]
-    public function show(
-        Recipe $recipe,
-        FavoriteRepository $favoriteRepository,
-        UserRepository $userRepository
-    ): Response {
-        $user = $userRepository->findOneBy(['email' => $this->getUser()->getUserIdentifier()]);
-        $isFavorite = $favoriteRepository->isFavorite($recipe, $user);
+    public function show(Recipe $recipe, FavoriteRepository $favoriteRepository): Response
+    {
+        $user = $this->getUser();
+        $isFavorite = $user instanceof User && $favoriteRepository->isFavorite($recipe, $user);
 
         return $this->render('MaCuisine/recipe/show.html.twig', [
             'recipe' => $recipe,
@@ -218,6 +235,7 @@ final class MaCuisineController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/edit', name: 'recipe_edit', methods: ['GET', 'POST'])]
+    #[IsGranted(RecipeVoter::EDIT, subject: 'recipe')]
     public function edit(
         Request $request,
         Recipe $recipe,
@@ -284,6 +302,7 @@ final class MaCuisineController extends AbstractController
      * @return Response
      */
     #[Route('/{id}', name: 'recipe_delete', methods: ['POST'])]
+    #[IsGranted(RecipeVoter::DELETE, subject: 'recipe')]
     public function delete(
         Request $request,
         Recipe $recipe,

@@ -5,6 +5,7 @@ namespace App\Repository\Friends;
 use App\Entity\Friends\Relationship;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -33,14 +34,22 @@ class RelationshipRepository extends ServiceEntityRepository
      */
     public function findAllWithUsers(): array
     {
+        return $this->createAllWithUsersQueryBuilder()->getQuery()->getResult();
+    }
+
+    /**
+     * Requête de findAllWithUsers(), à paginer (liste admin des relations).
+     *
+     * @return QueryBuilder
+     */
+    public function createAllWithUsersQueryBuilder(): QueryBuilder
+    {
         return $this->createQueryBuilder('r')
             ->addSelect('u1', 'u2')
             ->leftJoin('r.user1', 'u1')
             ->leftJoin('r.user2', 'u2')
             ->orderBy('r.createdAt', 'DESC')
-            ->addOrderBy('r.id', 'DESC')
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('r.id', 'DESC');
     }
 
     /**

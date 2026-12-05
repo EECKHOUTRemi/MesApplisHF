@@ -2,8 +2,10 @@
 
 namespace App\Controller\admin\MaCuisine;
 
+use App\Controller\PaginationTrait;
 use App\Entity\MaCuisine\Ingredient;
 use App\Form\MaCuisine\IngredientType;
+use App\Pagination\Pagination;
 use App\Repository\MaCuisine\IngredientRepository;
 use App\Repository\MaCuisine\RefRecipeIngredientRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,15 +19,25 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /** CRUD admin des ingrédients MaCuisine. */
 final class IngredientController extends AbstractController
 {
+    use PaginationTrait;
+
     /**
+     * @param Request $request
      * @param IngredientRepository $ingredientRepository
      * @return Response
      */
     #[Route(name: 'index', methods: ['GET'])]
-    public function index(IngredientRepository $ingredientRepository): Response
+    public function index(Request $request, IngredientRepository $ingredientRepository): Response
     {
+        $pagination = $this->paginate(
+            $ingredientRepository->createQueryBuilder('i')->orderBy('i.id', 'ASC'),
+            $request,
+            Pagination::ADMIN_PER_PAGE
+        );
+
         return $this->render('admin/MaCuisine/ingredient/index.html.twig', [
-            'ingredients' => $ingredientRepository->findAll(),
+            'ingredients' => $pagination->items,
+            'pagination' => $pagination,
         ]);
     }
 

@@ -6,7 +6,7 @@
 <div class="container py-4" style="max-width: 600px;">
 
     {{ include('_breadcrumb.html.twig', { items: [
-        { label: 'Accueil', path: path('app_index') },
+        { label: 'Accueil', path: path('app_macuisine_index') },
         { label: 'Administration' },
         { label: 'Ustensiles', path: path('app_admin_macuisine_utensil_index') },
         { label: utensil.name, path: path('app_admin_macuisine_utensil_show', {'id': utensil.id}) },

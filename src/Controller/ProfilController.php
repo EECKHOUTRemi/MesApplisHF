@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Repository\Friends\RelationshipRepository;
 use App\Repository\MaCuisine\RecipeRepository;
 use App\Repository\UserRepository;
@@ -11,12 +12,15 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/profil', name: 'app_profil_'), IsGranted('ROLE_USER')]
-/** Affiche la page de profil public de l'utilisateur connecté et des autres membres. */
+#[Route('/profil', name: 'app_profil_')]
+/**
+ * Affiche la page de profil public de l'utilisateur connecté et des autres membres.
+ * Le profil d'un autre membre est consultable sans être connecté ; son propre profil exige ROLE_USER.
+ */
 final class ProfilController extends AbstractController
 {
     /** @return Response */
-    #[Route(name: 'index')]
+    #[Route(name: 'index'), IsGranted('ROLE_USER')]
     public function index(): Response
     {
         return $this->render('profil/index.html.twig', [
@@ -44,16 +48,19 @@ final class ProfilController extends AbstractController
             throw $this->createNotFoundException('Utilisateur introuvable.');
         }
 
-        $currentUser = $userRepository->findOneBy(['email' => $this->getUser()->getUserIdentifier()]);
+        // null pour un visiteur anonyme : pas de relation d'amitié à afficher.
+        $currentUser = $this->getUser();
 
         // Le template bascule sur l'UI « mon profil » (dont la modale photo) dès que le profil
         // consulté est celui de l'utilisateur connecté, or seul index() fournit `pictureForm`.
         // On redirige donc vers l'URL canonique plutôt que de rendre une page incomplète.
-        if ($other->getId() === $currentUser->getId()) {
+        if ($currentUser instanceof User && $other->getId() === $currentUser->getId()) {
             return $this->redirectToRoute('app_profil_index');
         }
 
-        $relationship   = $relationshipRepository->findRelationShipByUsers($currentUser, $other);
+        $relationship = $currentUser instanceof User
+            ? $relationshipRepository->findRelationShipByUsers($currentUser, $other)
+            : null;
 
         return $this->render('profil/index.html.twig', [
             'profil'         => $other,

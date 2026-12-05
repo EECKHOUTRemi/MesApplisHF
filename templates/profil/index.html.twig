@@ -2,7 +2,8 @@
 
 {% block title %}Profil — {{ profil.username }}{% endblock %}
 
-{% set isConnectedUser = profil.id is same as(app.user.id) %}
+{# Visiteur anonyme : jamais « son » profil, et pas de boutons d'amitié (ils écrivent en base). #}
+{% set isConnectedUser = app.user is not null and profil.id is same as(app.user.id) %}
 {% set relationStatus = (relationStatus is defined) ? relationStatus : null %}
 {# Seule la page d'un autre membre reçoit ses recettes. #}
 {% set recipes = (recipes is defined) ? recipes : [] %}
@@ -40,7 +41,7 @@
 <div class="container py-5">
 
     {{ include('_breadcrumb.html.twig', { items: [
-        { label: 'Accueil', path: path('app_index') },
+        { label: 'Accueil', path: path('app_macuisine_index') },
         { label: 'Profil' },
     ] }) }}
 
@@ -78,7 +79,7 @@
                         {% endif %}
                         </h2>
 
-                    {% if not isConnectedUser %}
+                    {% if app.user and not isConnectedUser %}
                         <form action="{{ path('app_friends_sendRequest', { id: profil.id }) }}" method="POST" class="mt-3">
                             <input type="hidden" name="redirect" value="profil">
                             {% if relationStatus is same as(null) or relationStatus is same as('refused') %}
