@@ -443,6 +443,8 @@
             </div>
         {% endfor %}
 
+        {{ include('_pagination.html.twig', { pagination: pagination }) }}
+
     </div>
 </div>
 {% endblock %}

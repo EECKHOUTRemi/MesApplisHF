@@ -6,7 +6,9 @@ use App\Entity\MaCuisine\Recipe;
 use App\Entity\User;
 use App\Form\MaCuisine\RecipeType;
 use App\Handler\ImageHandler;
+use App\Controller\PaginationTrait;
 use App\Handler\RecipeFormHandler;
+use App\Pagination\Pagination;
 use App\Provider\RecipeFeedOptionProvider;
 use App\Repository\MaCuisine\CategoryRepository;
 use App\Repository\MaCuisine\FavoriteRepository;
@@ -35,6 +37,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/macuisine', name:'app_macuisine_')]
 final class MaCuisineController extends AbstractController
 {
+    use PaginationTrait;
+
+    /** Recettes par page dans le fil et « Mes recettes ». */
+    public const RECIPES_PER_PAGE = 10;
+
     /**
      * Tableau de bord MaCuisine : recettes récentes et compteurs globaux.
      *
@@ -68,6 +75,7 @@ final class MaCuisineController extends AbstractController
      * @param CategoryRepository $categoryRepository
      * @param UtensilRepository $utensilRepository
      * @param FavoriteRepository $favoriteRepository
+     * @param RecipeFeedOptionProvider $recipeFeedOptionProvider
      * @return Response
      */
     #[Route('/feed', name: 'feed', methods: ['GET'])]
@@ -91,16 +99,10 @@ final class MaCuisineController extends AbstractController
         $cost = ($cost !== null && $cost !== '') ? (int) $cost : null;
         $time = ($time !== null && $time !== '') ? (int) $time : null;
 
-        $hasFilters = ($query !== null && $query !== '')
-            || $ingredients !== []
-            || $utensils !== []
-            || $categories !== []
-            || $difficulty !== null
-            || $cost !== null
-            || $time !== null;
-
-        if ($hasFilters) {
-            $recipes = $recipeRepository->findWithQuery(
+        // Sans filtre, la requête renvoie toutes les recettes : seule la page demandée est chargée.
+        /** @var Pagination<Recipe> $pagination */
+        $pagination = $this->paginate(
+            $recipeRepository->createFilteredQueryBuilder(
                 $query,
                 $ingredients,
                 $utensils,
@@ -108,47 +110,59 @@ final class MaCuisineController extends AbstractController
                 $difficulty,
                 $cost,
                 $time
-            );
-        } else {
-            $recipes = $recipeRepository->findAll();
-        }
+            ),
+            $request,
+            self::RECIPES_PER_PAGE
+        );
 
         return $this->render('MaCuisine/recipe/feed.html.twig', [
-            'recipes' => $recipes,
+            'recipes' => $pagination->items,
+            'pagination' => $pagination,
             'mine' => false,
         ] + $recipeFeedOptionProvider->feedFilterOptions(
             $categoryRepository,
             $utensilRepository,
             $favoriteRepository,
-            $recipes
+            $pagination->items
         ));
     }
 
     /**
+     * @param Request $request
      * @param RecipeRepository $recipeRepository
      * @param CategoryRepository $categoryRepository
      * @param UtensilRepository $utensilRepository
      * @param FavoriteRepository $favoriteRepository
+     * @param RecipeFeedOptionProvider $recipeFeedOptionProvider
      * @return Response
      */
     #[Route('/mine', name:'mine'), IsGranted('ROLE_USER')]
     public function mine(
+        Request $request,
         RecipeRepository $recipeRepository,
         CategoryRepository $categoryRepository,
         UtensilRepository $utensilRepository,
         FavoriteRepository $favoriteRepository,
         RecipeFeedOptionProvider $recipeFeedOptionProvider,
     ): Response {
-        $recipes = $recipeRepository->findBy(['author' => $this->getUser()]);
+        /** @var User $user ROLE_USER garanti par IsGranted */
+        $user = $this->getUser();
+        /** @var Pagination<Recipe> $pagination */
+        $pagination = $this->paginate(
+            $recipeRepository->createByAuthorQueryBuilder($user),
+            $request,
+            self::RECIPES_PER_PAGE
+        );
 
         return $this->render('MaCuisine/recipe/feed.html.twig', [
-            'recipes' => $recipes,
+            'recipes' => $pagination->items,
+            'pagination' => $pagination,
             'mine' => true,
         ] + $recipeFeedOptionProvider->feedFilterOptions(
             $categoryRepository,
             $utensilRepository,
             $favoriteRepository,
-            $recipes
+            $pagination->items
         ));
     }
 
