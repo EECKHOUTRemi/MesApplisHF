@@ -44,7 +44,9 @@ class RecipeType extends AbstractType
                 'required' => false,
                 'constraints' => [
                     new Assert\File(
-                        maxSize: '10240k',
+                        maxSize: '10M',
+                        maxSizeMessage: 'L\'image est trop volumineuse (maximum 10 Mo).',
+                        uploadIniSizeErrorMessage: 'L\'image est trop volumineuse (maximum 10 Mo).',
                         extensions: [
                             // Certains convertisseurs (ex. convertio.co) écrivent l'AVIF avec un
                             // major_brand ISOBMFF générique ; libmagic le détecte alors comme HEIF.

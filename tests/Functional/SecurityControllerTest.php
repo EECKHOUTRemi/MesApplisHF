@@ -39,7 +39,7 @@ class SecurityControllerTest extends AppWebTestCase
         $this->assertSelectorExists('.alert-danger');
     }
 
-    public function testLoginWithValidCredentialsRedirectsToHome(): void
+    public function testLoginWithValidCredentialsRedirectsToMaCuisine(): void
     {
         $user = $this->createUser(password: 'S3cret!!');
 
@@ -52,7 +52,7 @@ class SecurityControllerTest extends AppWebTestCase
         $this->assertResponseRedirects();
         $crawler = $this->client->followRedirect();
         $this->assertResponseIsSuccessful();
-        $this->assertSame('/home', parse_url($crawler->getUri(), PHP_URL_PATH));
+        $this->assertSame('/macuisine', parse_url($crawler->getUri(), PHP_URL_PATH));
     }
 
     public function testRegistrationCreatesUserWithHashedPassword(): void

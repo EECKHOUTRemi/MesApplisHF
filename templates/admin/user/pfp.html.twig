@@ -21,7 +21,7 @@
 <div class="container py-4" style="max-width: 1100px;">
 
     {{ include('_breadcrumb.html.twig', { items: [
-        { label: 'Accueil', path: path('app_index') },
+        { label: 'Accueil', path: path('app_macuisine_index') },
         { label: 'Administration' },
         { label: 'Photos de profil' },
     ] }) }}
@@ -38,7 +38,7 @@
     <div class="d-flex align-items-center justify-content-between gap-3 mb-4 flex-wrap">
         <div>
             <h1 class="h4 mb-1 fw-bold"><i class="bi bi-images me-2" aria-hidden="true"></i>Photos de profil</h1>
-            <p class="text-secondary mb-0 small">{{ images|length }} image(s) dans <code>public/uploads/pfp</code>.</p>
+            <p class="text-secondary mb-0 small">{{ pagination.total }} image(s) dans <code>public/uploads/pfp</code>.</p>
         </div>
     </div>
 
@@ -96,6 +96,9 @@
             {% endfor %}
         </div>
     {% endif %}
+
+
+    {{ include('_pagination.html.twig', { pagination: pagination, itemLabel: 'image' }) }}
 
 </div>
 {% endblock %}

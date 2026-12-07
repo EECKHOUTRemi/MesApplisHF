@@ -6,7 +6,7 @@
 <div class="container py-5">
 
     {{ include('_breadcrumb.html.twig', { items: [
-        { label: 'Accueil', path: path('app_index') },
+        { label: 'Accueil', path: path('app_macuisine_index') },
         { label: 'MonPoids', path: path('app_mon_poids_global') },
         { label: 'IMC', path: path('app_MonPoids_bmi_index') },
         { label: 'Détail', path: path('app_MonPoids_bmi_show', {'id': bmi.id}) },

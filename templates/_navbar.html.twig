@@ -1,6 +1,6 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm fixed-top">
     <div class="container-fluid">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="{{ path('app_index') }}">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="{{ path('app_macuisine_index') }}">
             <picture>
                 <source srcset="{{ asset('icons/logo.png') | imagine_filter('logo_avif') }}">
                 <source srcset="{{ asset('icons/logo.png') | imagine_filter('logo_webp') }}">
@@ -21,12 +21,14 @@
                     <a class="nav-link {% if 'macuisine' in app.request.pathInfo %}active{% endif %}" href="{{ path('app_macuisine_index') }}" >MaCuisine</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if 'monpoids' in app.request.pathInfo %}active{% endif %}" href="{{ path('app_mon_poids_global') }}">MonPoids</a>
+                    {# MonPoids contient des données personnelles : un visiteur anonyme est
+                       envoyé vers sa page de présentation, qui l'invite à se connecter. #}
+                    <a class="nav-link {% if 'monpoids' in app.request.pathInfo %}active{% endif %}" href="{{ path(is_granted('ROLE_USER') ? 'app_mon_poids_global' : 'app_brochure_monpoids') }}">MonPoids</a>
                 </li>
             </ul>
 
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-                {% set currentRoute = app.request.attributes.get('_route') %}
+                {% set currentRoute = app.request.attributes.get('_route')|default('') %}
                 {% if is_granted('ROLE_ADMIN') %}
                     <li class="nav-item dropdown">
                         <button class="nav-link d-flex align-items-center gap-2" type="button" id="adminDropdown" data-bs-toggle="dropdown" aria-expanded="false" title="Administration">
@@ -96,6 +98,7 @@
                         </ul>
                     </li>
                 {% endif %}
+                {% if is_granted('ROLE_USER') %}
                 <li class="nav-item">
                     <a class="nav-link d-flex align-items-center gap-2 {% if 'favorite' in currentRoute and 'admin' not in currentRoute %}active{% endif %}" href="{{ path('app_macuisine_favorite_index') }}" title="Favoris">
                         <i class="bi bi-star-fill fs-4" aria-hidden="true"></i>
@@ -172,6 +175,17 @@
                         </li>
                     </ul>
                 </li>
+                {% else %}
+                {# Visiteur anonyme : connexion / inscription à la place des icônes personnelles. #}
+                <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center gap-2 {% if currentRoute == 'app_login' %}active{% endif %}" href="{{ path('app_login', login_target()) }}">
+                        <i class="bi bi-person-circle fs-4" aria-hidden="true"></i> Se connecter
+                    </a>
+                </li>
+                <li class="nav-item d-flex align-items-center ms-lg-2">
+                    <a class="btn btn-primary btn-sm" href="{{ path('app_register', login_target()) }}">S'inscrire</a>
+                </li>
+                {% endif %}
             </ul>
         </div>
     </div>
